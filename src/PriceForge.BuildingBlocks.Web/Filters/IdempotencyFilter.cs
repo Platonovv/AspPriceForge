@@ -103,7 +103,7 @@ public sealed class IdempotencyFilter : IAsyncActionFilter
             return false;
         }
 
-        CachedCreatedResponse? cachedResponse = JsonSerializer.Deserialize<CachedCreatedResponse>(redisCacheValue!);
+        CachedCreatedResponse? cachedResponse = JsonSerializer.Deserialize<CachedCreatedResponse>((string)redisCacheValue!);
 
         IActionResult result = hash == cachedResponse?.HashQuery
                                    ? new CreatedResult(cachedResponse!.Location, cachedResponse.Body)

@@ -6,9 +6,9 @@ public sealed class ProductImage
 
     public Guid ProductId { get; }
 
-    public string Key { get; private set; }
+    public string Key { get; private set; } = null!;
 
-    public string ContentType { get; private set; }
+    public string ContentType { get; private set; } = null!;
 
     public long SizeBytes { get; private set; }
 

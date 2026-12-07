@@ -4,7 +4,7 @@ public sealed class PromoCode
 {
     public Guid Id { get; }
 
-    public Code Code { get; }
+    public Code Code { get; } = null!;
 
     public decimal DiscountPercent { get; }
 
