@@ -1,3 +1,15 @@
-﻿namespace PriceForge.Application.Orders;
+﻿using PriceForge.Domain.Common;
 
-public sealed record OrderCreatedEvent(Guid Id, DateTime OccurredAt);
+namespace PriceForge.Application.Orders;
+
+public sealed record OrderCreatedEvent
+(
+    Guid Id,
+    Guid UserId,
+    DateTime OccurredAt,
+    int ItemsCount,
+    decimal Total,
+    decimal TotalDiscountAmount,
+    decimal DiscountPercent,
+    string Currency
+);

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using PriceForge.Application.Authentication;
@@ -115,9 +114,17 @@ public sealed class PlaceOrderHandler : IRequestHandler<PlaceOrderCommand, Guid>
                               priceCart.Currency,
                               Status.Paid);
 
-        var orderCreatedEvent = new OrderCreatedEvent(order.Id, utcNow);
-        string productCreated = JsonSerializer.Serialize(orderCreatedEvent);
-        var message = new OutboxMessage(IntegrationEventTypes.OrderPlaced, productCreated);
+        var orderCreatedEvent = new OrderCreatedEvent(order.Id,
+                                                      order.UserId,
+                                                      utcNow,
+                                                      order.OrderItems.Count,
+                                                      order.Total,
+                                                      order.TotalDiscountAmount,
+                                                      order.DiscountPercent,
+                                                      order.Currency.ToString());
+
+        string orderCreatedPayload = JsonSerializer.Serialize(orderCreatedEvent);
+        var message = new OutboxMessage(IntegrationEventTypes.OrderPlaced, orderCreatedPayload);
 
         Guid orderId = await _transactionRunner.RunAsync(async () =>
                                                          {
