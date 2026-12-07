@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using PriceForge.Api.Authentication;
 using PriceForge.Api.Common;
+using PriceForge.Api.Hubs;
 using PriceForge.BuildingBlocks.Web.Filters;
 using PriceForge.Api.Middleware;
+using PriceForge.Application.Notifications;
 
 namespace PriceForge.Api;
 
@@ -54,6 +56,8 @@ public static class ApiDependencyInjection
         });
 
         services.AddSignalR().AddStackExchangeRedis(configuration.GetConnectionString("Redis")!);
+
+        services.AddScoped<INotificationChannel, SignalRChannel>();
 
         services.AddScoped<IdempotencyFilter>();
 

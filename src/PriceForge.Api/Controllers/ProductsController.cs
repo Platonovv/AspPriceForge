@@ -3,10 +3,8 @@ using System.Text;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
 using PriceForge.Api.Contracts.Products;
 using PriceForge.BuildingBlocks.Web.Filters;
-using PriceForge.Api.Hubs;
 using PriceForge.BuildingBlocks.Exceptions;
 using PriceForge.Application.Images;
 using PriceForge.Application.Products;
@@ -25,16 +23,13 @@ public class ProductsController : ControllerBase
 {
     private readonly ISender _sender;
     private readonly TierService _tierService;
-    private readonly IHubContext<PriceHub> _hubContext;
 
-    public ProductsController(ISender sender, IHubContext<PriceHub> hubContext, TierService tierService)
+    public ProductsController(ISender sender, TierService tierService)
     {
         ArgumentNullException.ThrowIfNull(sender);
-        ArgumentNullException.ThrowIfNull(hubContext);
         ArgumentNullException.ThrowIfNull(tierService);
 
         _sender = sender;
-        _hubContext = hubContext;
         _tierService = tierService;
     }
 
@@ -171,14 +166,7 @@ public class ProductsController : ControllerBase
         var command = new UpdateProductPriceCommand(id, request.NewPrice, request.Currency);
 
         await _sender.Send(command, ct);
-        await _hubContext.Clients.All.SendAsync("PriceChanged",
-                                                new
-                                                {
-                                                    id = command.Id,
-                                                    newPrice = command.NewPrice,
-                                                    currency = command.Currency
-                                                },
-                                                ct);
+
         return NoContent();
     }
 }
