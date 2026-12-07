@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PriceForge.Domain\PriceForge.Domain.csproj"/>
     <ProjectReference Include="..\..\src\PriceForge.Infrastructure\PriceForge.Infrastructure.csproj"/>
+    <ProjectReference Include="..\..\src\PriceForge.Api\PriceForge.Api.csproj"/>
   </ItemGroup>
 
 </Project>
