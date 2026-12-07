@@ -11,6 +11,7 @@
       ConnectionStrings__Redis: "redis:6379"
       ConnectionStrings__RabbitMq: "amqp://priceforge:${DB_PASSWORD}@rabbitmq:5672/"
       ConnectionStrings__Mongo: "mongodb://priceforge:${DB_PASSWORD}@mongo:27017/"
+      ConnectionStrings__ClickHouse: "Host=clickhouse;Port=8123;Username=priceforge;Password=${DB_PASSWORD};Database=analytics"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
       Jwt__Issuer: PriceForge
       Jwt__Audience: PriceForgeUsers
@@ -45,6 +46,8 @@
         condition: service_healthy
       mongo:
         condition: service_started
+      clickhouse-migrate:
+        condition: service_completed_successfully
 
   nginx:
     image: nginx:1.27-alpine
@@ -115,6 +118,43 @@
       MONGO_INITDB_DATABASE: priceforge
     volumes:
       - mongo-data:/data/db
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3
+    container_name: priceforge-clickhouse
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8123:8123"
+    environment:
+      CLICKHOUSE_USER: priceforge
+      CLICKHOUSE_PASSWORD: ${DB_PASSWORD}
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: [ "CMD", "clickhouse-client", "--user", "priceforge", "--password", "${DB_PASSWORD}", "--query", "SELECT 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  clickhouse-migrate:
+    image: migrate/migrate:v4.19.1
+    container_name: priceforge-clickhouse-migrate
+    restart: "no"
+    volumes:
+      - ./clickhouse/migrations:/migrations:ro
+    command:
+      - "-path=/migrations"
+      - "-database=clickhouse://clickhouse:9000?username=priceforge&password=${DB_PASSWORD}&database=analytics&x-multi-statement=true&x-migrations-table-engine=MergeTree"
+      - "up"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
@@ -215,6 +255,7 @@ volumes:
   rabbitmq-data:
   mongo-data:
   minio-data:
+  clickhouse-data:
 
 networks:
   default:
