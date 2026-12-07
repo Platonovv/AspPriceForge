@@ -19,6 +19,11 @@ internal static class RabbitMqTopology
     public const string EMAIL_CONFIRMATION_ROUTING_KEY = IntegrationEventTypes.EmailConfirmationRequested;
     public const string PASSWORD_RESET_ROUTING_KEY = IntegrationEventTypes.PasswordResetRequested;
 
+    public const string ORDER_QUEUE = "order-events";
+    public const string ORDER_PLACED_ROUTING_KEY = IntegrationEventTypes.OrderPlaced;
+    public const string ORDER_DEAD_LETTER_EXCHANGE = "priceforge.events.order.dlx";
+    public const string ORDER_DEAD_LETTER_QUEUE = "order-events.dlq";
+
     public const string ALTERNATE_EXCHANGE = "priceforge.events.unrouted";
     public const string ALTERNATE_QUEUE = "unrouted-events";
 
@@ -67,6 +72,15 @@ internal static class RabbitMqTopology
                                             ["x-dead-letter-exchange"] = EMAIL_DEAD_LETTER_EXCHANGE
                                         },
                                         cancellationToken: ct);
+        await channel.QueueDeclareAsync(ORDER_QUEUE,
+                                        durable: true,
+                                        exclusive: false,
+                                        autoDelete: false,
+                                        arguments: new Dictionary<string, object?>
+                                        {
+                                            ["x-dead-letter-exchange"] = ORDER_DEAD_LETTER_EXCHANGE
+                                        },
+                                        cancellationToken: ct);
         // Для потеряшек очерель
         await channel.QueueDeclareAsync(ALTERNATE_QUEUE,
                                         durable: true,
@@ -77,6 +91,7 @@ internal static class RabbitMqTopology
         await channel.QueueBindAsync(PRODUCT_QUEUE, EXCHANGE, ROUTING_KEY, cancellationToken: ct);
         await channel.QueueBindAsync(EMAIL_QUEUE, EXCHANGE, EMAIL_CONFIRMATION_ROUTING_KEY, cancellationToken: ct);
         await channel.QueueBindAsync(EMAIL_QUEUE, EXCHANGE, PASSWORD_RESET_ROUTING_KEY, cancellationToken: ct);
+        await channel.QueueBindAsync(ORDER_QUEUE, EXCHANGE, ORDER_PLACED_ROUTING_KEY, cancellationToken: ct);
         await channel.QueueBindAsync(ALTERNATE_QUEUE, ALTERNATE_EXCHANGE, "", cancellationToken: ct);
 
         // 2. Dead-letter: финальная парковка ядовитых / исчерпавших повторы.
@@ -103,6 +118,20 @@ internal static class RabbitMqTopology
                                         cancellationToken: ct);
         await channel.QueueBindAsync(EMAIL_DEAD_LETTER_QUEUE,
                                      EMAIL_DEAD_LETTER_EXCHANGE,
+                                     routingKey: "",
+                                     cancellationToken: ct);
+
+        await channel.ExchangeDeclareAsync(ORDER_DEAD_LETTER_EXCHANGE,
+                                           ExchangeType.Fanout,
+                                           durable: true,
+                                           cancellationToken: ct);
+        await channel.QueueDeclareAsync(ORDER_DEAD_LETTER_QUEUE,
+                                        durable: true,
+                                        exclusive: false,
+                                        autoDelete: false,
+                                        cancellationToken: ct);
+        await channel.QueueBindAsync(ORDER_DEAD_LETTER_QUEUE,
+                                     ORDER_DEAD_LETTER_EXCHANGE,
                                      routingKey: "",
                                      cancellationToken: ct);
 

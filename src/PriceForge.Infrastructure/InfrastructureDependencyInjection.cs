@@ -26,6 +26,7 @@ using PriceForge.Application.Products;
 using PriceForge.Application.PromoCodes;
 using PriceForge.Application.Promotions;
 using PriceForge.Application.Transactions;
+using PriceForge.Infrastructure.Analytics;
 using PriceForge.Infrastructure.Authentication;
 using PriceForge.Infrastructure.Images;
 using PriceForge.Infrastructure.Notifications;
@@ -119,6 +120,9 @@ public static class InfrastructureDependencyInjection
                                           ServiceURL = storageSettings.Endpoint, ForcePathStyle = true
                                       });
         });
+        services.AddSingleton<OrderAnalyticsBuffer>();
+        services.AddHostedService<ClickHouseOrderWriter>();
+
         services.AddSingleton<IImageStorage, ImageStorage>();
         services.AddSingleton<IEmailRateLimiter, EmailRateLimiter>();
         services.AddSingleton<ILoginAttemptLimiter, LoginAttemptLimiter>();
@@ -129,6 +133,7 @@ public static class InfrastructureDependencyInjection
         services.AddScoped<IIntegrationEventHandler, ProductPriceChangedEventHandler>();
         services.AddScoped<IIntegrationEventHandler, SendConfirmEmailEventHandler>();
         services.AddScoped<IIntegrationEventHandler, ResetPasswordEventHandler>();
+        services.AddScoped<IIntegrationEventHandler, OrderPlacedEventHandler>();
 
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<INotificationChannel, EmailChannel>();

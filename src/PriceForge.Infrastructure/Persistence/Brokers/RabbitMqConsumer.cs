@@ -40,11 +40,13 @@ public sealed class RabbitMqConsumer : BackgroundService
                                                                publisherConfirmationTrackingEnabled: true),
                                       cancellationToken: stoppingToken);
         IChannel emailChannel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
+        IChannel orderChannel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
         await RabbitMqTopology.DeclareAsync(productChannel, stoppingToken);
 
         await BasicConsumeAsync(RabbitMqTopology.PRODUCT_QUEUE, productChannel, stoppingToken);
         await BasicConsumeAsync(RabbitMqTopology.EMAIL_QUEUE, emailChannel, stoppingToken);
+        await BasicConsumeAsync(RabbitMqTopology.ORDER_QUEUE, orderChannel, stoppingToken);
     }
 
     private async Task BasicConsumeAsync(string queueName, IChannel channel, CancellationToken stoppingToken)
